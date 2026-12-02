@@ -15,6 +15,9 @@ Name Changes from Code 1:
   funcZOCConfigurationDefiniton -> ZOC_Configuration
   mainZOCmeas -> ZOC_Measurement
 
+  Baratron:
+  BaratronConfiguration -> Baratron_Configuration
+
 
 Code Not Carried Over from Code 1:
 
@@ -41,6 +44,9 @@ New Inclusion from Code 2:
   ZOC:
   N/A
 
+  Baratron:
+  N/A for Baratron_Configuration
+
 Major Changes or Differences in the Code:
 
   AWTControl:
@@ -52,3 +58,6 @@ Major Changes or Differences in the Code:
   ZOC:
   Implemented dynamic groups in excel through changes in ZOC_Configuration and ZOC_Measurement.
   Implemented ZOC_zero_timer, plots for both pitot and contraction pressures.
+
+  Baratron:
+  No changes for Baratron_Configuration besides name change as C1 and C2 code were pretty much the same thing.
