@@ -1,4 +1,4 @@
-function ZOC_Config = ZOC_Configuration(config, xlsxFile)
+function ZOCconfig = ZOC_Configuration(config, xlsxFile)
 
 %---------------------------------------------------------------------------
 % Function to build the ZOC tap configuration from an Excel file
@@ -36,6 +36,7 @@ function ZOC_Config = ZOC_Configuration(config, xlsxFile)
 %   Modified: 2024 February to accomodate V3 pressure taps
 %   Modified: 2026-05 SO Campaign
 %   Rewritten: made dynamic; groups, taps and modules come from Excel.
+%   Renamed funcZOCconfigurationDefinition -> ZOC_Configuration (November 2026).
 %   Modified: November 2026 - MODULE and CHANNEL are now separate numeric columns.
 %   NOT yet run in MATLAB.
 %---------------------------------------------------------------------------
@@ -57,16 +58,19 @@ names = string(T.Properties.VariableNames);
 need = ["GROUP#" "X" "Y" "Z" "DESCRIPTION" "MODULE" "CHANNEL"];
 for k = 1:numel(need)
     if ~any(upper(names) == need(k))
-        error('funcZOCconfigurationDefinition:header', ...
+        error('ZOC_Configuration:header', ...
             'Column "%s" not found in sheet "%s".', need(k), config);
     end
 end
 col = @(h) T.(names(upper(names) == h));
 
+% Convert a column to numbers whatever type readtable chose (an empty column,
+% e.g. Z, can come back as missing text instead of NaN numbers)
+toNum = @(v) (isnumeric(v)).*double(v) + (~isnumeric(v)).*str2double(string(v));
 grp  = string(col("GROUP#"));
-X    = double(col("X"));  Y = double(col("Y"));  Z = double(col("Z"));
+X    = toNum(col("X"));  Y = toNum(col("Y"));  Z = toNum(col("Z"));
 desc = string(col("DESCRIPTION"));
-modNum_all = double(col("MODULE"));  chNum_all = double(col("CHANNEL"));
+modNum_all = toNum(col("MODULE"));  chNum_all = toNum(col("CHANNEL"));
 
 % A blank GROUP# cell under a group name belongs to that group (fill down),
 % so repeating the name on every row is optional. Rows with no MODULE number
@@ -92,12 +96,12 @@ for g = 1:numel(groups)
     % Module and channel of each tap in this group (row order = tap number)
     modNum = modNum_all(idx);  chNum = chNum_all(idx);
     if any(isnan(chNum))
-        error('funcZOCconfigurationDefinition:channel', ...
+        error('ZOC_Configuration:channel', ...
             'Group %s has a tap with a MODULE but no CHANNEL number.', groups(g));
     end
     mIdx = arrayfun(@(m) find(ModuleOrder == m, 1), modNum, 'UniformOutput', false);
     if any(cellfun(@isempty, mIdx)) || any(chNum < 1 | chNum > nChan)
-        error('funcZOCconfigurationDefinition:module', ...
+        error('ZOC_Configuration:module', ...
             'Group %s has a module not in [%s] or a channel outside 1-%d.', ...
             groups(g), num2str(ModuleOrder), nChan);
     end
@@ -121,7 +125,7 @@ end
 % A port used twice is almost certainly a typo in the Excel file
 allPorts = cell2mat(cellfun(@(f) ZOCconfig.(f).PortID, ZOCconfig.GroupNames(:), 'UniformOutput', false));
 if numel(unique(allPorts)) ~= numel(allPorts)
-    warning('funcZOCconfigurationDefinition:duplicatePort', ...
+    warning('ZOC_Configuration:duplicatePort', ...
         'The same ZOC port appears more than once in sheet "%s".', config);
 end
 end
