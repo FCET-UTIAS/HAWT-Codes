@@ -26,6 +26,14 @@
 % groups can be used. Grouping, pitot lookup and plotting loop over every group
 % in the file. The old hard-coded A/B/C code was removed.
 %
+% PLOT OPTIONS (December 2026): the plotting section has two independent
+% blocks, "OPTION 1: TUNNEL q" and "OPTION 2: PITOT". Each calculates Cp for
+% every group, plots one full figure (all groups) and one figure per group,
+% and saves them. Comment out either block (everything between its START and
+% END lines) to skip it; the other still works. Figures: 1 (tunnel, all), 2
+% (pitot, all), 100+g (tunnel, group g), 200+g (pitot, group g). x/c = X/chord
+% is calculated in ZOC_Configuration.
+%
 % INPUTS: Prompted: ice shape configuration [C, GS, GR1, GR2, GR3], AoA type
 %         (geometric/effective), ZOC configuration, temperature (deg C) and
 %         atmospheric pressure (kPa) from Pearson, whether the Baratron
@@ -33,8 +41,10 @@
 %         confirmation that the AoA is zero, the pressure source is on and
 %         the Baratron range is 100 torr. Set in the script: ReVec, AoAvec,
 %         TripStatus.
-% OUTPUTS: For each condition, a .mat file (whole workspace), a .fig file of
-%          the tunnel q plot and a _pitot.fig file of the pitot plot, saved
+% OUTPUTS: For each condition, a .mat file (whole workspace), <name>.fig
+%          (tunnel q, all groups), <name>_<group>.fig (tunnel q, one per
+%          group), <name>_pitot.fig (pitot, all groups) and
+%          <name>_pitot_<group>.fig (pitot, one per group), saved
 %          to F:\ExCamp2\Data\Cp\PMA_zeroFind, named
 %          ZOC=<Re>_<ShapeConfig>_AoA=<AoA>(<AoAtype>)_<CpConfig>_
 %          <TripStatus>_<date_time>
@@ -84,6 +94,9 @@
 %                   the pitot total pressure of each ZOC module)
 %   November 2026 - dynamic tap groups (Excel-driven groups, per-module
 %                   pitot normalization, loop plotting; old A/B/C code removed)
+%   December 2026 - tunnel q and pitot plotting split into two independent
+%                   comment-out blocks; added one Cp plot per group; pitot
+%                   normalization uses q_270, q_273, q_275
 %   December 2026 - renamed mainZOCmeas -> ZOC_Measurement; calls
 %                   ZOC_Configuration; Baratron "Y" branch fixed (offset kept
 %                   as a struct, saves v_fs_offset)
@@ -295,65 +308,109 @@ for AoAind=1:length(AoAvec)
         q_273 = p_mean_Pa_temp(31+32); %Ptotal from pitot tube connected to channel 31 of Module 273 (A series)
         q_275 = p_mean_Pa_temp(32+64); %Ptotal from pitot tube connected to channel 32 of Module 275 (B series)
 
-        % ===== DYNAMIC GROUPS: pitot lookup START =====
-        % Pitot total pressure seen by each tap = pitot of the module the tap
-        % is plugged into (a group can span several modules).
-        q_pitot_mod = p_mean_Pa_temp(pitotPort);          % [M270 M273 M275] (Pa)
-        for g = 1:numel(GroupNames)
-            gn = GroupNames{g};
-            [~,modIdx] = ismember(ZOCconfig.(gn).Module, ZOCmodules);
-            P_Pa.(gn).qPitot = q_pitot_mod(modIdx);        % one value per tap
-        end
-        % ===== DYNAMIC GROUPS: pitot lookup END =====
-        
+        % x/c of every tap was calculated in ZOC_Configuration: x_c = X(mm)/chord(mm)
+        % (ZOCconfig.<group>.x_c), so the plots below use it directly.
 
-           %% Plot the data
-           close all
-           q=1/2*rhoAtm*Ufinal^2;   % tunnel (contraction) dynamic pressure from the measured speed
-
-           % ===== DYNAMIC GROUPS: plotting START =====
-           nG = numel(GroupNames);
-           colors = lines(nG);                            % one colour per group
-           for figNum = 1:2                               % 1: tunnel q, 2: pitot
-               figure(figNum)
-               hold on
-               for g = 1:nG
-                   gn = GroupNames{g};
-                   if figNum == 1
-                       Cp_g = P_Pa.(gn).Pmean/q;                    % tunnel q
-                   else
-                       Cp_g = P_Pa.(gn).Pmean./P_Pa.(gn).qPitot;    % pitot, per tap
-                   end
-                   plot(ZOCconfig.(gn).x_c, Cp_g, '-o', 'Color', colors(g,:), ...
-                       'DisplayName', char(gn + ": " + ZOCconfig.(gn).Description));
-               end
-               hold off
-               legend('Interpreter', 'none', 'FontSize', 12, 'Location', 'best');
-               if figNum == 1
-                   title(strcat('AoA=',num2str(AoAvec(AoAind)),', Re=', num2str(ReTarget),', tunnel q'));
-                   ylabel('$p/q_{tunnel}$','Interpreter','latex');
-               else
-                   title(strcat('AoA=',num2str(AoAvec(AoAind)),', Re=', num2str(ReTarget),', pitot'));
-                   ylabel('$p/q_{pitot}$','Interpreter','latex');
-               end
-               xlabel('$x/c$','Interpreter','latex');
-               grid on;
-               set(gca,'Ydir','reverse')
-           end
-           drawnow
-           % ===== DYNAMIC GROUPS: plotting END =====
-%%      
-        
-        % Save the data
-        oldPath=cd(strcat("F:\ExCamp2\Data\Cp\PMA_zeroFind"));
+        %% Plot the data
+        % Shared settings for the two normalization blocks below. Each block is
+        % self-contained (calculates Cp, plots, saves its own figures), so either
+        % one can be commented out on its own without breaking the other.
+        close all
+        GroupNames = ZOCconfig.GroupNames;
+        nG = numel(GroupNames);
+        colors = lines(nG);                               % one colour per group
+        saveDir = "F:\ExCamp2\Data\Cp\PMA_zeroFind";
         %FileName=strcat('ZOC=',num2str(ReTarget),'_', ShapeConfig,'_AoA=7ACTUALLY',num2str(AoAevec(AoAind)),'(',AoAtype,')_',CpConfig,'_',TripStatus,'_',start_date_time);
         FileName=strcat('ZOC=',num2str(ReTarget),'_', ShapeConfig,'_AoA=',num2str(AoAevec(AoAind)),'(',AoAtype,')_',CpConfig,'_',TripStatus,'_',start_date_time);
         %FileName=strcat('ZOC=',num2str(ReTarget),'_', ShapeConfig,'_AoA=-3.5g','(geom)_',CpConfig,'_',TripStatus,'_',start_date_time);
-        save(strcat(FileName,'.mat'))
+        titleStr = string(strcat('AoA=',num2str(AoAvec(AoAind)),', Re=', num2str(ReTarget)));
+
+        % ===================== OPTION 1: TUNNEL q  -  START =====================
+        % Cp = p / q_tunnel, q_tunnel = 1/2*rho*U^2 with U measured after the ZOC scan.
+        % Comment out everything between START and END to skip the tunnel-q plots.
+        q = 1/2*rhoAtm*Ufinal^2;                          % tunnel (contraction) dynamic pressure (Pa)
+        for g = 1:nG
+            gn = GroupNames{g};
+            Cp_tunnel.(gn) = P_Pa.(gn).Pmean/q;           % Cp of every tap in the group
+        end
+
+        % Full Cp plot: all groups on one figure (Figure 1)
         figure(1)
-        savefig(strcat(FileName,'.fig'))          % tunnel q plot
+        hold on
+        for g = 1:nG
+            gn = GroupNames{g};
+            plot(ZOCconfig.(gn).x_c, Cp_tunnel.(gn), '-o', 'Color', colors(g,:), ...
+                'DisplayName', char(gn + ": " + ZOCconfig.(gn).Description));
+        end
+        hold off
+        legend('Interpreter', 'none', 'FontSize', 12, 'Location', 'best');
+        title(titleStr + ', tunnel q, all groups');
+        xlabel('$x/c$','Interpreter','latex'); ylabel('$p/q_{tunnel}$','Interpreter','latex');
+        grid on; set(gca,'Ydir','reverse')
+        savefig(gcf, fullfile(saveDir, FileName + ".fig"))
+
+        % One Cp plot per group (Figures 101, 102, ...)
+        for g = 1:nG
+            gn = GroupNames{g};
+            figure(100+g)
+            plot(ZOCconfig.(gn).x_c, Cp_tunnel.(gn), '-o', 'Color', colors(g,:), ...
+                'DisplayName', char(gn + ": " + ZOCconfig.(gn).Description));
+            legend('Interpreter', 'none', 'FontSize', 12, 'Location', 'best');
+            title(titleStr + ', tunnel q, group ' + gn);
+            xlabel('$x/c$','Interpreter','latex'); ylabel('$p/q_{tunnel}$','Interpreter','latex');
+            grid on; set(gca,'Ydir','reverse')
+            savefig(gcf, fullfile(saveDir, FileName + "_" + gn + ".fig"))
+        end
+        % ===================== OPTION 1: TUNNEL q  -  END =====================
+
+        % ===================== OPTION 2: PITOT  -  START =====================
+        % Cp = p / q_pitot, where q_pitot is the pitot total pressure of the ZOC
+        % module each tap is plugged into: q_270, q_273, q_275 (defined above from
+        % ports 31, 31+32 and 32+64). A group can span several modules, so q_pitot
+        % is looked up per tap from the tap's module.
+        % Comment out everything between START and END to skip the pitot plots.
+        q_pitot_mod = [q_270 q_273 q_275];                % ordered like ZOCmodules [270 273 275]
+        for g = 1:nG
+            gn = GroupNames{g};
+            [~,modIdx] = ismember(ZOCconfig.(gn).Module, ZOCmodules);
+            P_Pa.(gn).qPitot = q_pitot_mod(modIdx(:)).';  % one pitot value per tap
+            P_Pa.(gn).qPitot = P_Pa.(gn).qPitot(:);
+            Cp_pitot.(gn) = P_Pa.(gn).Pmean./P_Pa.(gn).qPitot;
+        end
+
+        % Full Cp plot: all groups on one figure (Figure 2)
         figure(2)
-        savefig(strcat(FileName,'_pitot.fig'))    % pitot plot
+        hold on
+        for g = 1:nG
+            gn = GroupNames{g};
+            plot(ZOCconfig.(gn).x_c, Cp_pitot.(gn), '-o', 'Color', colors(g,:), ...
+                'DisplayName', char(gn + ": " + ZOCconfig.(gn).Description));
+        end
+        hold off
+        legend('Interpreter', 'none', 'FontSize', 12, 'Location', 'best');
+        title(titleStr + ', pitot, all groups');
+        xlabel('$x/c$','Interpreter','latex'); ylabel('$p/q_{pitot}$','Interpreter','latex');
+        grid on; set(gca,'Ydir','reverse')
+        savefig(gcf, fullfile(saveDir, FileName + "_pitot.fig"))
+
+        % One Cp plot per group (Figures 201, 202, ...)
+        for g = 1:nG
+            gn = GroupNames{g};
+            figure(200+g)
+            plot(ZOCconfig.(gn).x_c, Cp_pitot.(gn), '-o', 'Color', colors(g,:), ...
+                'DisplayName', char(gn + ": " + ZOCconfig.(gn).Description));
+            legend('Interpreter', 'none', 'FontSize', 12, 'Location', 'best');
+            title(titleStr + ', pitot, group ' + gn);
+            xlabel('$x/c$','Interpreter','latex'); ylabel('$p/q_{pitot}$','Interpreter','latex');
+            grid on; set(gca,'Ydir','reverse')
+            savefig(gcf, fullfile(saveDir, FileName + "_pitot_" + gn + ".fig"))
+        end
+        % ===================== OPTION 2: PITOT  -  END =====================
+        drawnow
+
+        % Save the workspace (figures are saved inside the option blocks above)
+        oldPath=cd(saveDir);
+        save(strcat(FileName,'.mat'))
         cd(oldPath)
     end% End velocity loop
 end
