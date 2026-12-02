@@ -1,4 +1,4 @@
-function ZOCconfig = ZOC_Configuration(config, xlsxFile)
+function ZOC_Config = ZOC_Configuration(config, xlsxFile)
 
 %---------------------------------------------------------------------------
 % Function to build the ZOC tap configuration from an Excel file
