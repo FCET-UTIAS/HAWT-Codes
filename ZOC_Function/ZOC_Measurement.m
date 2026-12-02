@@ -1,5 +1,5 @@
 %---------------------------------------------------------------------------
-% mainZOCmeas - Script to measure Cp data with the ZOC pressure modules
+% ZOC_Measurement - Script to measure Cp data with the ZOC pressure modules
 % Description: Part of the AoA correction procedure (step 3: measure
 % Kevlar-walled CL-alpha_g data at about 50 m/s). Asks for the ice shape
 % configuration, AoA type, ZOC configuration and the current temperature and
@@ -22,7 +22,7 @@
 % folder.
 %
 % TAP GROUPS (November 2026): the tap groups, their ports and x/c come from
-% the Excel file through funcZOCconfigurationDefinition, so any number of
+% the Excel file through ZOC_Configuration, so any number of
 % groups can be used. Grouping, pitot lookup and plotting loop over every group
 % in the file. The old hard-coded A/B/C code was removed.
 %
@@ -49,9 +49,9 @@
 %                                   temperature and pressure (mmHg)
 %     funcAoAcorrection           - converts the AoA list between geometric
 %                                   and effective angle ('findKg', 'tip')
-%     funcZOCconfigurationDefinition - ZOC port groups (any number, read from
+%     ZOC_Configuration           - ZOC port groups (any number, read from
 %                                   the Excel file) and tap x/c locations for
-%                                   the chosen CpConfig
+%                                   the chosen CpConfig (sheet name = CpConfig)
 %     ZOC_quick_scan_2            - scans the ZOC modules (voltages, means,
 %                                   standard deviations, serial numbers);
 %                                   used once to zero and once per condition
@@ -84,6 +84,9 @@
 %                   the pitot total pressure of each ZOC module)
 %   November 2026 - dynamic tap groups (Excel-driven groups, per-module
 %                   pitot normalization, loop plotting; old A/B/C code removed)
+%   December 2026 - renamed mainZOCmeas -> ZOC_Measurement; calls
+%                   ZOC_Configuration; Baratron "Y" branch fixed (offset kept
+%                   as a struct, saves v_fs_offset)
 %   November 2026 - plots for both the tunnel dynamic pressure and the pitot
 %                   pressure; timer printing the time since the ZOC was
 %                   zeroed
@@ -144,11 +147,11 @@ if strcmp(BaratronChoice,'N')
     clear OldPath
 elseif strcmp(BaratronChoice,'Y')
     [v_fs_offset,fs_Baratron,ts_Baratron,T,PT_e]=BaratronCalibration;
-    BaratronOffset=v_fs_offset;
+    BaratronOffset.v_fs_offset=v_fs_offset;   % kept as a struct: the loop uses BaratronOffset.v_fs_offset
     disp('Done. Saving the result ...')
     OldPath=cd(strcat(driveName,':\ExCamp2\CalibrationData\BaratronCalibration'));
     data_time=datestr(now,'mm-dd-yyyy_HH-MM');
-    save(strcat('BaratronCalibration_', data_time,".mat"),"date_time","");
+    save(strcat('BaratronCalibration_', data_time,".mat"),"v_fs_offset");
     cd(OldPath);
     clear OldPath
 else
@@ -186,7 +189,7 @@ no_of_loops = 5;
 % stacked as [M270; M273; M275], 32 channels each. Used only by the dynamic block.
 ZOCmodules   = [270 273 275];
 pitotPort    = [31 31+32 32+64];   % M270 ch31, M273 ch31, M275 ch32
-ZOCconfig=funcZOCconfigurationDefinition(CpConfig);
+ZOCconfig=ZOC_Configuration(CpConfig);
 
 %% Zero the ZOC
 disp("Zeroing the ZOC...")
