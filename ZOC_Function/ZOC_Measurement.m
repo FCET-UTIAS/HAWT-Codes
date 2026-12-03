@@ -107,6 +107,8 @@
 %---------------------------------------------------------------------------
 
 %% mainAoAcorrection
+% Insert new variable to mimic workflow in Code 2 -> if pitot then plots and saves pitot and if contraction then plots and saves using dynamic pressure
+
 % 3. Measures Kevlar-walled CL-alpha_g data at 50 m/s
 % 4. Compare the result to show the curves match
 clc;
