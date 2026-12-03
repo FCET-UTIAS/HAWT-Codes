@@ -18,6 +18,11 @@ Name Changes from Code 1:
   Baratron:
   BaratronConfiguration -> Baratron_Configuration
 
+  Speed Calibration:
+  U_calib_pitot.m -> U_Calibration_Pitot.m
+  U_calib_pressure_system -> U_Calibration_Pressure_System.m
+  Pressure_taps_correction -> Pressure_Tap_Corrections.m
+
 
 Code Not Carried Over from Code 1:
 
@@ -28,6 +33,9 @@ Code Not Carried Over from Code 1:
   N/A
 
   ZOC:
+  N/A
+
+  Speed Calibration + Baratron Calibration:
   N/A
 
 New Inclusion from Code 2:
@@ -47,6 +55,9 @@ New Inclusion from Code 2:
   Baratron:
   N/A for Baratron_Configuration
 
+  Speed Calibration:
+  N/A
+
 Major Changes or Differences in the Code:
 
   AWTControl:
@@ -61,3 +72,6 @@ Major Changes or Differences in the Code:
 
   Baratron:
   No changes for Baratron_Configuration besides name change as C1 and C2 code were pretty much the same thing.
+
+  Speed Calibration:
+  Pressure_Tap_Corrections.m -> created a while loop contingent on user input of yes or no for the plot for a specific AR, and will prompt for a new AR if necessary.
