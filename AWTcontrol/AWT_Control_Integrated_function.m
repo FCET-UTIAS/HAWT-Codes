@@ -48,12 +48,23 @@ ChordLength = 12*0.0254;     % chord length, 12 inches (m)
 gamma = 1.4;                 % ratio of specific heats for air
 R = 287;                     % gas constant for air (J/kg-K)
 
-calFile = 'I:\ExCamp1\CalibrationData\TunnelSpeedCalibration\CalculatedAR_03-07-2026_10-34.mat';
+&Old Code
+%calFile = 'I:\ExCamp1\CalibrationData\TunnelSpeedCalibration\CalculatedAR_03-07-2026_10-34.mat';
 % Previous calibration: CalculatedAR_05-15-2026_21-47.mat
+%% Load tunnel calibration
+%load(calFile, 'Cal_coef', 'AR');
+%AR = AR;                             % contraction area ratio used in the speed equation
+
+% Newest tunnel calibration file (saved by Pressre_Tap_Correction.m)
+
+arDir = 'I:\ExCamp1\CalibrationData\TunnelSpeedCalibration';   % same folder the speed measurement function and the pressure_tap script use
+arFiles = dir(fullfile(arDir,'CalculatedAR_*.mat'));
+[~,arIdx] = max([arFiles.datenum]);                            % newest file
+calFile = fullfile(arDir, arFiles(arIdx).name);
 
 %% Load tunnel calibration
-load(calFile, 'Cal_coef', 'AR');
-AR = AR;                             % contraction area ratio used in the speed equation
+load(calFile, 'Cal_coef', 'AR');     % AR: contraction area ratio used in the speed equation
+disp(['Using AR = ' num2str(AR) ' from ' arFiles(arIdx).name])
 
 %% Fixed parameters
 P_atm = P_atm_in*1e3*0.0075;         % atmospheric pressure, kPa to mmHg
