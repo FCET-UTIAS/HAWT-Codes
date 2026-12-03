@@ -26,8 +26,20 @@ function [Ufinal,MaFinal,stdUfinal]=AWT_Speed_Measurement_function(P_atm_in,v_fs
 %---------------------------------------------------------------------------
 
 %% Fixed Parameters
-load('I:\ExCamp1\CalibrationData\TunnelSpeedCalibration\CalculatedAR_03-07-2026_10-34.mat',"AR")
-AR=AR;                                    % contraction area ratio from calibration
+
+%Old Code
+%load('I:\ExCamp1\CalibrationData\TunnelSpeedCalibration\CalculatedAR_03-07-2026_10-34.mat',"AR")
+%AR=AR;                                    % contraction area ratio from calibration
+
+% Contraction area ratio (AR) from the newest CalculatedAR file (saved by Pressure_Tap_Correction.m)
+
+arDir = 'I:\ExCamp1\CalibrationData\TunnelSpeedCalibration';   % same folder the control function and the FindAR script use
+arFiles = dir(fullfile(arDir,'CalculatedAR_*.mat'));
+[~,arIdx] = max([arFiles.datenum]);                            % newest file
+arData = load(fullfile(arDir,arFiles(arIdx).name),'AR');
+AR = arData.AR;                                                % contraction area ratio from calibration
+disp(['Using AR = ' num2str(AR) ' from ' arFiles(arIdx).name])
+
 P_atm = P_atm_in*1e3*0.0075;              % atmospheric pressure, kPa to mmHg
 P_gain_fs = 133.322*BaratronRange/10;     % for MKS 120AD on desired torr range, 10V range
 fs_Baratron = 4000;                       % Baratron sampling rate (Hz)
