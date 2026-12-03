@@ -52,8 +52,8 @@ calFile = 'I:\ExCamp1\CalibrationData\TunnelSpeedCalibration\CalculatedAR_03-07-
 % Previous calibration: CalculatedAR_05-15-2026_21-47.mat
 
 %% Load tunnel calibration
-load(calFile, 'Cal_coef', 'AR_new');
-AR = AR_new;                         % contraction area ratio used in the speed equation
+load(calFile, 'Cal_coef', 'AR');
+AR = AR;                             % contraction area ratio used in the speed equation
 
 %% Fixed parameters
 P_atm = P_atm_in*1e3*0.0075;         % atmospheric pressure, kPa to mmHg
