@@ -1,5 +1,5 @@
 %---------------------------------------------------------------------------
-% TunnelSpeedCalib_FindAR - Script to find the contraction area ratio (AR)
+% Pressure_Tap_Correction - Script to find the contraction area ratio (AR)
 % that makes the pressure-system speed calibration match the pitot calibration
 %
 % Description: Loads a pressure-system calibration file (speed calculated
