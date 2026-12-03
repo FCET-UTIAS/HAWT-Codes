@@ -30,10 +30,8 @@
 % FUNCTIONS: (functions this script uses)
 %   No custom functions; uses uigetfile, polyfit, plotting and file commands.
 %   Data files loaded:
-%     U_calib_pressure_system_*.mat - from TunnelSpeedCalib_PressureSystem
-%                                     (mean_u_fs, rho_air, AR, V_test)
-%     U_calib_pitot_tube_*.mat      - from TunnelSpeedCalib_Pitot (mean_u_fs,
-%                                     V_test, Cal_coef)
+%     U_calib_pressure_system_*.mat
+%     U_calib_pitot_tube_*.mat      
 %   Used afterwards by: AWT_Control_Integrated_func (loads Cal_coef, AR)
 %
 % HISTORY: 
