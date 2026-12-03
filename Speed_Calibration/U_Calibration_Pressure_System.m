@@ -1,5 +1,5 @@
 %---------------------------------------------------------------------------
-% U_Calibration_Tunnel - Script to calibrate the tunnel speed
+% U_Calibration_Pressure_System - Script to calibrate the tunnel speed
 % (voltage to speed) with the Baratron contraction pressure drop
 %
 % Description: Steps the tunnel through the test voltages in V_test. At each
